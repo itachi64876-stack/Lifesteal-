@@ -1,0 +1,43 @@
+
+name: Build LifeStealLevels
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - '*.zip'
+      - '.github/workflows/build.yml'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Extract source
+        run: |
+          mkdir source
+          unzip -o LifeStealLevels-source-1.zip -d source
+
+      - name: Build plugin
+        run: |
+          POM=$(find source -name pom.xml -print -quit)
+          test -n "$POM"
+          mvn -B -f "$POM" clean package
+          mkdir -p dist
+          find "$(dirname "$POM")/target" -maxdepth 1 -name '*.jar' ! -name '*original*' -exec cp {} dist/ \;
+
+      - name: Upload JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: LifeStealLevels-JAR
+          path: dist/*.jar
